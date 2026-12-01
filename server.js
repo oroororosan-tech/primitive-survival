@@ -69,7 +69,7 @@ const markSave = r => { r.save = true; };
 setInterval(() => { for (const r of rooms.values()) if (r.save) saveRoom(r); }, 2000);
 
 const clampN = (v, a, b, d) => (typeof v === 'number' && isFinite(v)) ? Math.max(a, Math.min(b, v)) : d;
-const PRES_KEYS = new Set(['n', 'f', 'x', 'y', 'z', 'r', 'e', 'ar', 'tc', 'sw', 'jp', 'mv', 'sp', 'hs', 'hx', 'hd', 'hi', 'rq', 'al', 'kq', 'kd', 'rc','an','hf']);
+const PRES_KEYS = new Set(['n', 'f', 'x', 'y', 'z', 'r', 'e', 'ar', 'tc', 'sw', 'jp', 'mv', 'sp', 'hs', 'hx', 'hd', 'hi', 'rq', 'al', 'kq', 'kd', 'rc','an','hf','vx','vz']);
 
 function peersFor(r, me) {
   const list = [];
@@ -84,7 +84,7 @@ function worldView(r) {   // 参加者に送るワールド状態（復活済み
 function liveFires(r) { const now = Date.now(); r.fires = (r.fires || []).filter(f => f.exp > now); return r.fires.map(f => ({ x: f.x, z: f.z, rem: Math.round((f.exp - now) / 1000) })); }
 function bcast(r, o, except) { const s = JSON.stringify(o); for (const p of r.players.values()) if (p !== except) p.c.send(s); }
 function hostOf(r) { for (const p of r.players.values()) if (p.tok === r.hostTok) return p; return null; }
-setInterval(() => { for (const r of rooms.values()) if (r.dirty) { r.dirty = false; for (const p of r.players.values()) p.c.send({ t: 'peers', list: peersFor(r, p) }); } }, 100);
+setInterval(() => { for (const r of rooms.values()) if (r.dirty) { r.dirty = false; for (const p of r.players.values()) p.c.send({ t: 'peers', list: peersFor(r, p) }); } }, 50);
 setInterval(() => { for (const r of rooms.values()) for (const p of r.players.values()) p.c.ping(); }, 20000);
 
 function handle(c, st, raw) {
@@ -160,7 +160,7 @@ function handle(c, st, raw) {
       h.hp = (h.hp || 3) - 1; const hp = Math.max(0, h.hp); if (hp <= 0) delete r.world.houses[tk];
       markSave(r); bcast(r, { t: 'hh', owner: m.owner, hp }); return;
     }
-    case 'mobs': { if (me.tok !== r.hostTok) return; const s = JSON.stringify({ t: 'mobs', d: m.d, bt: m.bt }); if (s.length > 200000) return; for (const p of r.players.values()) if (p !== me) p.c.send(s); return; }
+    case 'mobs': { if (me.tok !== r.hostTok) return; const s = JSON.stringify({ t: 'mobs', d: m.d, u: m.u, bt: m.bt }); if (s.length > 200000) return; for (const p of r.players.values()) if (p !== me) p.c.send(s); return; }
     case 'hitM': { const h = hostOf(r); if (h && h !== me) h.c.send({ t: 'hitM', from: me.id, i: m.i | 0, d: clampN(m.d, 0, 100000, 0) }); return; }
     case 'loot': case 'dmg': { if (me.tok !== r.hostTok) return; const o = r.players.get(m.to); if (o) { m.from = me.id; o.c.send(m); } return; }
     case 'give': {  // アイテム受け渡し（サーバー保存のインベントリで残高検証）
@@ -192,5 +192,5 @@ server.on('upgrade', (req, sock) => {
   });
 });
 load();
-process.on('SIGINT', () => { for (const r of rooms.values()) saveRoom(r); setTimeout(() => process.exit(0), 300); });
+for (const sg of ['SIGINT', 'SIGTERM']) process.on(sg, () => { for (const r of rooms.values()) saveRoom(r); setTimeout(() => process.exit(0), 300); });
 server.listen(PORT, () => console.log(`原始サバイバル マルチサーバー: http://localhost:${PORT}  (最大${MAXP}人/ルーム, 保存先 ${DATA})`));
