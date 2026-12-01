@@ -4,7 +4,7 @@
    - WebSocket: ルーム管理・参加コード・位置同期・ワールド状態保存・再接続復元
    起動: node server.js   (環境変数 PORT, MAXP=最大人数, DATA=保存先) */
 const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path');
-const PORT = +process.env.PORT || 3000, MAXP = +process.env.MAXP || 2, DATA = process.env.DATA || path.join(__dirname, 'data');
+const PORT = +process.env.PORT || 3000, MAXP = +process.env.MAXP || 5, DATA = process.env.DATA || path.join(__dirname, 'data');
 const PUBLIC = process.env.WORLD_CODE || 'MAIN';
 const WORLD = 700, ITEMS = ['wood', 'stone', 'iron', 'meat', 'cooked', 'hide', 'arrow'];
 fs.mkdirSync(DATA, { recursive: true });
@@ -69,7 +69,7 @@ const markSave = r => { r.save = true; };
 setInterval(() => { for (const r of rooms.values()) if (r.save) saveRoom(r); }, 2000);
 
 const clampN = (v, a, b, d) => (typeof v === 'number' && isFinite(v)) ? Math.max(a, Math.min(b, v)) : d;
-const PRES_KEYS = new Set(['n', 'f', 'x', 'y', 'z', 'r', 'e', 'ar', 'tc', 'sw', 'jp', 'mv', 'sp', 'hs', 'hx', 'hd', 'hi', 'rq', 'al', 'kq', 'kd', 'rc']);
+const PRES_KEYS = new Set(['n', 'f', 'x', 'y', 'z', 'r', 'e', 'ar', 'tc', 'sw', 'jp', 'mv', 'sp', 'hs', 'hx', 'hd', 'hi', 'rq', 'al', 'kq', 'kd', 'rc','an','hf']);
 
 function peersFor(r, me) {
   const list = [];
